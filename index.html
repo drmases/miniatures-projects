@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Miniature Projects – Globbin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --ink: #1a1410;
+    --parchment: #f2ead8;
+    --parchment-dark: #e8dcc4;
+    --rust: #8b3a1a;
+    --rust-light: #c05a2e;
+    --bone: #d4c9a8;
+    --gold: #b8943a;
+    --shadow: rgba(26,20,16,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, #2a1a0e 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, #1a0e08 0%, transparent 60%);
+  }
+
+  header {
+    background: var(--parchment);
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b8943a' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    padding: 1.2rem 1.5rem 0.8rem;
+    border-bottom: 3px solid var(--rust);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .back-home {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: #6b5a44;
+    text-decoration: none;
+    border: 1px solid var(--bone);
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+  .back-home:hover { color: var(--rust); border-color: var(--rust); }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.12em;
+    color: var(--rust);
+    line-height: 1;
+  }
+
+  header p {
+    font-size: 0.82rem;
+    color: #6b5a44;
+    font-style: italic;
+    margin-top: 0.1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  nav {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.1em;
+    font-size: 0.9rem;
+    padding: 0.3rem 0.9rem;
+    border: 2px solid var(--rust);
+    background: transparent;
+    color: var(--rust);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn.active, .nav-btn:hover { background: var(--rust); color: var(--parchment); }
+
+  main {
+    padding: 1.5rem 1rem 5rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .gang-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 1.2rem;
+  }
+
+  .gang-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+  }
+
+  .gang-subtitle {
+    font-size: 0.78rem;
+    color: var(--bone);
+    font-style: italic;
+    opacity: 0.7;
+  }
+
+  .count-badge {
+    background: var(--rust);
+    color: var(--parchment);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+  }
+
+  .mini-list { display: flex; flex-direction: column; gap: 0.8rem; }
+
+  .mini-card {
+    background: var(--parchment);
+    border-radius: 3px;
+    border-left: 4px solid var(--rust);
+    box-shadow: 0 2px 8px var(--shadow);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .mini-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px var(--shadow); }
+
+  .mini-card-inner { display: flex; }
+
+  .mini-img-wrap {
+    width: 90px; min-width: 90px; height: 90px;
+    background: var(--parchment-dark);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    border-right: 2px solid var(--bone);
+    position: relative;
+  }
+  .mini-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .mini-img-placeholder { font-size: 2.5rem; opacity: 0.25; }
+  .mini-num {
+    position: absolute; bottom: 3px; right: 5px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.72rem; color: var(--rust); opacity: 0.8;
+  }
+
+  .mini-info { padding: 0.65rem 0.85rem; flex: 1; min-width: 0; }
+
+  .mini-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 0.08em;
+    color: var(--ink); line-height: 1.1;
+  }
+
+  .mini-type {
+    font-size: 0.78rem; color: var(--rust-light);
+    font-style: italic; margin-bottom: 0.3rem;
+  }
+
+  .mini-weapons { font-size: 0.8rem; color: #4a3828; line-height: 1.4; }
+  .mini-weapons strong { font-weight: 600; color: var(--ink); }
+
+  .mini-paint {
+    font-size: 0.75rem; color: #6b5a44; font-style: italic;
+    margin-top: 0.25rem; border-top: 1px solid var(--bone); padding-top: 0.25rem;
+  }
+
+  .status-dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; margin-right: 4px; vertical-align: middle;
+  }
+
+  /* DETAIL */
+  .detail-view { display: none; }
+  .detail-view.open { display: block; }
+  .gang-view.hidden { display: none; }
+
+  .back-btn {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: none; border: none; cursor: pointer;
+    color: var(--gold); font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem; letter-spacing: 0.08em;
+    margin-bottom: 1rem; padding: 0;
+  }
+
+  .detail-img {
+    width: 100%; aspect-ratio: 1/1; object-fit: cover;
+    border-radius: 3px; margin-bottom: 1rem;
+    border: 2px solid var(--bone);
+  }
+
+  .detail-img-placeholder {
+    width: 100%; height: 160px;
+    background: var(--parchment-dark);
+    border-radius: 3px; margin-bottom: 1rem;
+    border: 2px solid var(--bone);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem; opacity: 0.2;
+  }
+
+  .detail-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 0.1em;
+    color: var(--parchment); line-height: 1;
+  }
+
+  .detail-meta {
+    color: var(--gold); font-style: italic;
+    font-size: 0.9rem; margin-bottom: 1rem;
+  }
+
+  .detail-section {
+    background: var(--parchment);
+    border-radius: 3px; padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+    border-left: 3px solid var(--rust);
+  }
+
+  .detail-section h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem; letter-spacing: 0.1em;
+    color: var(--rust); margin-bottom: 0.4rem;
+  }
+
+  .detail-section p { font-size: 0.95rem; color: var(--ink); line-height: 1.5; }
+
+  .detail-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+
+  /* ADD BUTTON */
+  .add-btn {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--rust); color: var(--parchment);
+    font-size: 1.8rem; border: none; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(139,58,26,0.5);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, background 0.15s; z-index: 200;
+  }
+  .add-btn:hover { transform: scale(1.08); background: var(--rust-light); }
+
+  /* MODAL */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(26,20,16,0.85);
+    z-index: 300; align-items: flex-end; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--parchment);
+    width: 100%; max-width: 700px;
+    border-radius: 8px 8px 0 0;
+    padding: 1.5rem 1.2rem 2rem;
+    max-height: 92vh; overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 0.1em;
+    color: var(--rust); margin-bottom: 1.2rem;
+  }
+
+  .form-group { margin-bottom: 1rem; }
+
+  .form-group label {
+    display: block; font-size: 0.78rem; font-weight: 600;
+    color: #4a3828; margin-bottom: 0.3rem;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%; padding: 0.55rem 0.75rem;
+    border: 2px solid var(--bone); border-radius: 3px;
+    background: #faf6ec;
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 1rem; color: var(--ink); outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--rust); }
+  .form-group textarea { min-height: 70px; resize: vertical; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+  .img-upload-area {
+    border: 2px dashed var(--bone); border-radius: 3px;
+    padding: 1.2rem; text-align: center; cursor: pointer;
+    background: #faf6ec; transition: border-color 0.15s;
+  }
+  .img-upload-area:hover { border-color: var(--rust); }
+  .img-upload-area input { display: none; }
+  .img-upload-area p { font-size: 0.85rem; color: #6b5a44; font-style: italic; }
+  .img-preview { max-height: 120px; margin: 0.5rem auto 0; display: block; border-radius: 2px; }
+
+  .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+
+  .btn-save {
+    flex: 1; padding: 0.75rem;
+    background: var(--rust); color: var(--parchment);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 0.1em;
+    border: none; border-radius: 3px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-save:hover { background: var(--rust-light); }
+  .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-cancel {
+    padding: 0.75rem 1.2rem;
+    background: transparent; color: #6b5a44;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 0.1em;
+    border: 2px solid var(--bone); border-radius: 3px; cursor: pointer;
+  }
+
+  .btn-danger {
+    flex: 1; padding: 0.75rem;
+    background: transparent; color: #8b1a1a;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem; letter-spacing: 0.1em;
+    border: 2px solid #8b1a1a; border-radius: 3px; cursor: pointer;
+  }
+
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--bone); opacity: 0.5;
+  }
+  .empty-state .big-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+  .empty-state p { font-style: italic; font-size: 0.9rem; }
+
+  .loading {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--bone); font-style: italic; opacity: 0.6;
+  }
+
+  .toast {
+    position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%);
+    background: #2a5a1a; color: #d4f0c0;
+    font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.08em;
+    padding: 0.6rem 1.4rem; border-radius: 3px;
+    z-index: 400; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.error { background: #5a1a1a; color: #f0c0c0; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <a href="/" class="back-home">← Globbin.se</a>
+  </div>
+  <h1>⚔ Miniature Projects</h1>
+  <p>Arméregister & målarbibliotek</p>
+  <nav id="gangNav"></nav>
+</header>
+
+<main>
+  <div id="gangView" class="gang-view">
+    <div class="gang-header">
+      <div>
+        <div class="gang-title" id="gangTitle"></div>
+        <div class="gang-subtitle" id="gangSubtitle"></div>
+      </div>
+      <div class="count-badge" id="gangCount">…</div>
+    </div>
+    <div id="miniList"><div class="loading">Laddar figurer…</div></div>
+  </div>
+
+  <div id="detailView" class="detail-view">
+    <button class="back-btn" onclick="closeDetail()">← Tillbaka</button>
+    <div id="detailContent"></div>
+  </div>
+</main>
+
+<button class="add-btn" onclick="openModal()">+</button>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Lägg till figur</h2>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Gäng</label>
+        <select id="fGang">
+          <option value="gc">Necromunda – Genestealer Cult</option>
+          <option value="bb">Blood Bowl – Necromantic Horror</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Nummer</label>
+        <input type="text" id="fNum" placeholder="001">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Namn / Smeknamn</label>
+      <input type="text" id="fName" placeholder="t.ex. Stavkille med röd axel">
+    </div>
+
+    <div class="form-group">
+      <label>Typ / Klass</label>
+      <input type="text" id="fType" placeholder="t.ex. Nipharite Hybrid / Werewolf">
+    </div>
+
+    <div id="weaponsGroup" class="form-group">
+      <label>Vapen & Utrustning</label>
+      <textarea id="fWeapons" placeholder="t.ex. Autopistol, Cultist Knife, Flak Armour"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Målarschema</label>
+      <textarea id="fPaint" placeholder="t.ex. Arbetarkläder: Cloudburst Blue, Axelskydd: röd"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Status</label>
+      <select id="fStatus">
+        <option value="unpainted">Omålad</option>
+        <option value="wip">Under arbete (WIP)</option>
+        <option value="done">Klar</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Foto</label>
+      <div class="img-upload-area" onclick="document.getElementById('fImg').click()">
+        <input type="file" id="fImg" accept="image/*" onchange="previewImg(this)">
+        <p>📷 Tryck för att lägga till foto</p>
+        <img id="imgPreview" class="img-preview" style="display:none">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Avbryt</button>
+      <button class="btn-save" id="saveBtn" onclick="saveMini()">Spara figur</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================================================
+// LÖSENORD — ändra detta till ditt eget lösenord
+const PASSWORD = '131313';
+// ================================================
+
+function checkPassword() {
+  const stored = sessionStorage.getItem('mlpw');
+  if (stored === PASSWORD) return true;
+  const input = prompt('Ange lösenord för att redigera:');
+  if (input === PASSWORD) {
+    sessionStorage.setItem('mlpw', PASSWORD);
+    return true;
+  }
+  if (input !== null) {
+    showToast('Fel lösenord', true);
+  }
+  return false;
+}
+
+const SUPABASE_URL = 'https://tarsempifpejtuoiyckc.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhcnNlbXBpZnBlanR1b2l5Y2tjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwOTI5MjIsImV4cCI6MjA4OTY2ODkyMn0.8KEiTN0zhvBwAUDzXpF58f2UOTtTaaAeXzQGn2W0_fA';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const GANGS = {
+  gc: { name: 'Genestealer Cult', system: 'Necromunda', icon: '🧬', hasWeapons: true },
+  bb: { name: 'Necromantic Horror', system: 'Blood Bowl', icon: '💀', hasWeapons: false }
+};
+
+let currentGang = 'gc';
+let allMinis = [];
+let editingId = null;
+let pendingImgBlob = null;
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '') + ' show';
+  setTimeout(() => t.className = 'toast' + (isError ? ' error' : ''), 2500);
+}
+
+function renderNav() {
+  document.getElementById('gangNav').innerHTML = Object.entries(GANGS).map(([key, g]) =>
+    `<button class="nav-btn ${key === currentGang ? 'active' : ''}" onclick="switchGang('${key}')">${g.icon} ${g.system}</button>`
+  ).join('');
+}
+
+function switchGang(key) {
+  currentGang = key;
+  closeDetail();
+  renderNav();
+  renderList();
+}
+
+function renderList() {
+  const g = GANGS[currentGang];
+  document.getElementById('gangTitle').textContent = g.name;
+  document.getElementById('gangSubtitle').textContent = g.system;
+
+  const gangMinis = allMinis.filter(m => m.gang === currentGang);
+  gangMinis.sort((a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }));
+
+  document.getElementById('gangCount').textContent = gangMinis.length + ' figur' + (gangMinis.length !== 1 ? 'er' : '');
+
+  const list = document.getElementById('miniList');
+
+  if (gangMinis.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="big-icon">${g.icon}</div><p>Inga figurer ännu.<br>Tryck + för att lägga till din första.</p></div>`;
+    return;
+  }
+
+  const statusColors = { unpainted: '#aaa', wip: '#b8943a', done: '#5a8a3a' };
+  const statusLabels = { unpainted: 'Omålad', wip: 'WIP', done: 'Klar' };
+
+  list.innerHTML = gangMinis.map(m => `
+    <div class="mini-card" onclick="openDetail('${m.id}')">
+      <div class="mini-card-inner">
+        <div class="mini-img-wrap">
+          ${m.image_url
+            ? `<img src="${m.image_url}" alt="${m.name || ''}" loading="lazy">`
+            : `<span class="mini-img-placeholder">${g.icon}</span>`}
+          <span class="mini-num">${m.num}</span>
+        </div>
+        <div class="mini-info">
+          <div class="mini-name">${m.name || 'Namnlös'}</div>
+          <div class="mini-type">
+            <span class="status-dot" style="background:${statusColors[m.status] || '#aaa'}"></span>
+            ${m.type || ''} · ${statusLabels[m.status] || ''}
+          </div>
+          ${g.hasWeapons && m.weapons ? `<div class="mini-weapons"><strong>⚔</strong> ${m.weapons}</div>` : ''}
+          ${m.paint ? `<div class="mini-paint">🎨 ${m.paint.substring(0,60)}${m.paint.length>60?'…':''}</div>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openDetail(id) {
+  const m = allMinis.find(x => x.id === id);
+  if (!m) return;
+  const g = GANGS[m.gang];
+  const statusLabels = { unpainted: 'Omålad', wip: 'Under arbete', done: 'Klar' };
+  const statusColors = { unpainted: '#aaa', wip: '#b8943a', done: '#5a8a3a' };
+
+  document.getElementById('gangView').classList.add('hidden');
+  document.getElementById('detailView').classList.add('open');
+
+  document.getElementById('detailContent').innerHTML = `
+    ${m.image_url
+      ? `<img src="${m.image_url}" class="detail-img" alt="${m.name || ''}">`
+      : `<div class="detail-img-placeholder">${g.icon}</div>`}
+    <div class="detail-name">${m.name || 'Namnlös'}</div>
+    <div class="detail-meta">${g.system} · ${g.name} · #${m.num}</div>
+
+    <div class="detail-section">
+      <h3>Typ & Status</h3>
+      <p>${m.type || '–'} &nbsp;·&nbsp; <span style="color:${statusColors[m.status]}">${statusLabels[m.status] || '–'}</span></p>
+    </div>
+
+    ${g.hasWeapons ? `
+    <div class="detail-section">
+      <h3>⚔ Vapen & Utrustning</h3>
+      <p>${m.weapons || '–'}</p>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <h3>🎨 Målarschema</h3>
+      <p>${m.paint ? m.paint.replace(/\n/g, '<br>') : '–'}</p>
+    </div>
+
+    <div class="detail-actions">
+      <button class="btn-cancel" onclick="openEditModal('${m.id}')">✏️ Redigera</button>
+      <button class="btn-danger" onclick="deleteMini('${m.id}')">🗑 Ta bort</button>
+    </div>
+  `;
+}
+
+function closeDetail() {
+  document.getElementById('gangView').classList.remove('hidden');
+  document.getElementById('detailView').classList.remove('open');
+}
+
+async function deleteMini(id) {
+  if (!checkPassword()) return;
+  if (!confirm('Ta bort denna figur?')) return;
+  const m = allMinis.find(x => x.id === id);
+  if (m && m.image_url) {
+    const path = m.image_url.split('/mini-images/')[1];
+    if (path) await db.storage.from('mini-images').remove([path]);
+  }
+  const { error } = await db.from('minis').delete().eq('id', id);
+  if (error) { showToast('Fel vid borttagning', true); return; }
+  allMinis = allMinis.filter(x => x.id !== id);
+  showToast('Figur borttagen');
+  closeDetail();
+  renderList();
+}
+
+function openModal() {
+  if (!checkPassword()) return;
+  editingId = null;
+  pendingImgBlob = null;
+  document.getElementById('modalTitle').textContent = 'Lägg till figur';
+  document.getElementById('fGang').value = currentGang;
+  document.getElementById('fNum').value = '';
+  document.getElementById('fName').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fWeapons').value = '';
+  document.getElementById('fPaint').value = '';
+  document.getElementById('fStatus').value = 'unpainted';
+  document.getElementById('imgPreview').style.display = 'none';
+  document.getElementById('imgPreview').src = '';
+  toggleWeaponsField();
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function openEditModal(id) {
+  if (!checkPassword()) return;
+  const m = allMinis.find(x => x.id === id);
+  if (!m) return;
+  editingId = id;
+  pendingImgBlob = null;
+  document.getElementById('modalTitle').textContent = 'Redigera figur';
+  document.getElementById('fGang').value = m.gang;
+  document.getElementById('fNum').value = m.num;
+  document.getElementById('fName').value = m.name || '';
+  document.getElementById('fType').value = m.type || '';
+  document.getElementById('fWeapons').value = m.weapons || '';
+  document.getElementById('fPaint').value = m.paint || '';
+  document.getElementById('fStatus').value = m.status || 'unpainted';
+  const prev = document.getElementById('imgPreview');
+  if (m.image_url) { prev.src = m.image_url; prev.style.display = 'block'; }
+  else { prev.style.display = 'none'; prev.src = ''; }
+  toggleWeaponsField();
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  pendingImgBlob = null;
+}
+
+function toggleWeaponsField() {
+  const gang = document.getElementById('fGang').value;
+  document.getElementById('weaponsGroup').style.display = GANGS[gang].hasWeapons ? 'block' : 'none';
+}
+document.getElementById('fGang').addEventListener('change', toggleWeaponsField);
+
+function previewImg(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const tempImg = new Image();
+    tempImg.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 800;
+      let w = tempImg.width, h = tempImg.height;
+      if (w > h) { if (w > MAX) { h = h * MAX / w; w = MAX; } }
+      else { if (h > MAX) { w = w * MAX / h; h = MAX; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(tempImg, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        pendingImgBlob = blob;
+        const prev = document.getElementById('imgPreview');
+        prev.src = URL.createObjectURL(blob);
+        prev.style.display = 'block';
+      }, 'image/jpeg', 0.95);
+    };
+    tempImg.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveMini() {
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sparar…';
+
+  const gang = document.getElementById('fGang').value;
+  const num = document.getElementById('fNum').value.trim() || autoNum(gang);
+  const name = document.getElementById('fName').value.trim();
+  const type = document.getElementById('fType').value.trim();
+  const weapons = document.getElementById('fWeapons').value.trim();
+  const paint = document.getElementById('fPaint').value.trim();
+  const status = document.getElementById('fStatus').value;
+
+  let image_url = null;
+
+  // Upload image if new one selected
+  if (pendingImgBlob) {
+    const fileName = `${gang}_${num}_${Date.now()}.jpg`;
+    const { error: upErr } = await db.storage.from('mini-images').upload(fileName, pendingImgBlob, { contentType: 'image/jpeg', upsert: true });
+    if (upErr) {
+      showToast('Bilduppladdning misslyckades', true);
+    } else {
+      const { data } = db.storage.from('mini-images').getPublicUrl(fileName);
+      image_url = data.publicUrl;
+    }
+  }
+
+  const payload = { gang, num, name, type, weapons, paint, status };
+  if (image_url) payload.image_url = image_url;
+
+  let error;
+  if (editingId) {
+    ({ error } = await db.from('minis').update(payload).eq('id', editingId));
+    if (!error) {
+      const idx = allMinis.findIndex(x => x.id === editingId);
+      if (idx > -1) allMinis[idx] = { ...allMinis[idx], ...payload };
+      showToast('Figur uppdaterad ✓');
+    }
+  } else {
+    const { data, error: insErr } = await db.from('minis').insert(payload).select().single();
+    error = insErr;
+    if (!error && data) {
+      allMinis.push(data);
+      showToast('Figur sparad ✓');
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Spara figur';
+
+  if (error) { showToast('Fel: ' + error.message, true); return; }
+
+  closeModal();
+  if (currentGang !== gang) switchGang(gang);
+  else renderList();
+  if (editingId) { closeDetail(); }
+}
+
+function autoNum(gang) {
+  const gangMinis = allMinis.filter(m => m.gang === gang);
+  const max = gangMinis.reduce((a, m) => Math.max(a, parseInt(m.num) || 0), 0);
+  return String(max + 1).padStart(3, '0');
+}
+
+async function loadMinis() {
+  const { data, error } = await db.from('minis').select('*').order('created_at', { ascending: true });
+  if (error) { showToast('Kunde inte ladda figurer', true); return; }
+  allMinis = data || [];
+  renderList();
+}
+
+// Init
+renderNav();
+loadMinis();
+</script>
+</body>
+</html>
