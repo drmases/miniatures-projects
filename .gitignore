@@ -1,0 +1,8 @@
+# Backup folders
+miniature-projects bup/
+
+# Upload directory (created on server)
+uploads/
+
+# Migration script (one-time use)
+migrate_data.html

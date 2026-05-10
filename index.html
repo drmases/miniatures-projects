@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Miniature Projects – Globbin</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --ink: #1a1410;
@@ -491,10 +490,7 @@ function checkPassword() {
   return false;
 }
 
-const SUPABASE_URL = 'https://tarsempifpejtuoiyckc.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhcnNlbXBpZnBlanR1b2l5Y2tjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwOTI5MjIsImV4cCI6MjA4OTY2ODkyMn0.8KEiTN0zhvBwAUDzXpF58f2UOTtTaaAeXzQGn2W0_fA';
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+const API_URL = 'minis_api.php';
 
 const GANGS = {
   gc: { name: 'Genestealer Cult', system: 'Necromunda', icon: '🧬', hasWeapons: true },
@@ -569,7 +565,7 @@ function renderList() {
 }
 
 function openDetail(id) {
-  const m = allMinis.find(x => x.id === id);
+  const m = allMinis.find(x => x.id == id);
   if (!m) return;
   const g = GANGS[m.gang];
   const statusLabels = { unpainted: 'Omålad', wip: 'Under arbete', done: 'Klar' };
@@ -616,14 +612,16 @@ function closeDetail() {
 async function deleteMini(id) {
   if (!checkPassword()) return;
   if (!confirm('Ta bort denna figur?')) return;
-  const m = allMinis.find(x => x.id === id);
-  if (m && m.image_url) {
-    const path = m.image_url.split('/mini-images/')[1];
-    if (path) await db.storage.from('mini-images').remove([path]);
-  }
-  const { error } = await db.from('minis').delete().eq('id', id);
-  if (error) { showToast('Fel vid borttagning', true); return; }
-  allMinis = allMinis.filter(x => x.id !== id);
+
+  const formData = new FormData();
+  formData.append('id', id);
+  formData.append('password', PASSWORD);
+
+  const res = await fetch(API_URL + '?action=delete', { method: 'POST', body: formData });
+  const result = await res.json();
+
+  if (!res.ok || result.error) { showToast('Fel vid borttagning', true); return; }
+  allMinis = allMinis.filter(x => x.id != id);
   showToast('Figur borttagen');
   closeDetail();
   renderList();
@@ -649,7 +647,7 @@ function openModal() {
 
 function openEditModal(id) {
   if (!checkPassword()) return;
-  const m = allMinis.find(x => x.id === id);
+  const m = allMinis.find(x => x.id == id);
   if (!m) return;
   editingId = id;
   pendingImgBlob = null;
@@ -718,49 +716,60 @@ async function saveMini() {
   const paint = document.getElementById('fPaint').value.trim();
   const status = document.getElementById('fStatus').value;
 
-  let image_url = null;
+  const formData = new FormData();
+  formData.append('password', PASSWORD);
+  formData.append('gang', gang);
+  formData.append('num', num);
+  formData.append('name', name);
+  formData.append('type', type);
+  formData.append('weapons', weapons);
+  formData.append('paint', paint);
+  formData.append('status', status);
 
-  // Upload image if new one selected
-  if (pendingImgBlob) {
-    const fileName = `${gang}_${num}_${Date.now()}.jpg`;
-    const { error: upErr } = await db.storage.from('mini-images').upload(fileName, pendingImgBlob, { contentType: 'image/jpeg', upsert: true });
-    if (upErr) {
-      showToast('Bilduppladdning misslyckades', true);
-    } else {
-      const { data } = db.storage.from('mini-images').getPublicUrl(fileName);
-      image_url = data.publicUrl;
-    }
-  }
-
-  const payload = { gang, num, name, type, weapons, paint, status };
-  if (image_url) payload.image_url = image_url;
-
-  let error;
   if (editingId) {
-    ({ error } = await db.from('minis').update(payload).eq('id', editingId));
-    if (!error) {
-      const idx = allMinis.findIndex(x => x.id === editingId);
-      if (idx > -1) allMinis[idx] = { ...allMinis[idx], ...payload };
-      showToast('Figur uppdaterad ✓');
-    }
-  } else {
-    const { data, error: insErr } = await db.from('minis').insert(payload).select().single();
-    error = insErr;
-    if (!error && data) {
-      allMinis.push(data);
-      showToast('Figur sparad ✓');
-    }
+    formData.append('id', editingId);
   }
 
-  btn.disabled = false;
-  btn.textContent = 'Spara figur';
+  // Add image if new one selected
+  if (pendingImgBlob) {
+    formData.append('image', pendingImgBlob, 'image.jpg');
+  }
 
-  if (error) { showToast('Fel: ' + error.message, true); return; }
+  try {
+    const res = await fetch(API_URL + '?action=save', { method: 'POST', body: formData });
+    const result = await res.json();
 
-  closeModal();
-  if (currentGang !== gang) switchGang(gang);
-  else renderList();
-  if (editingId) { closeDetail(); }
+    if (!res.ok || result.error) {
+      showToast('Fel: ' + (result.error || 'Okänt fel'), true);
+      btn.disabled = false;
+      btn.textContent = 'Spara figur';
+      return;
+    }
+
+    const savedMini = { id: result.id, gang, num, name, type, weapons, paint, status, image_url: result.image_url };
+
+    if (editingId) {
+      const idx = allMinis.findIndex(x => x.id == editingId);
+      if (idx > -1) allMinis[idx] = { ...allMinis[idx], ...savedMini };
+      showToast('Figur uppdaterad');
+    } else {
+      allMinis.push(savedMini);
+      showToast('Figur sparad');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Spara figur';
+
+    closeModal();
+    if (currentGang !== gang) switchGang(gang);
+    else renderList();
+    if (editingId) { closeDetail(); }
+
+  } catch (err) {
+    showToast('Nätverksfel', true);
+    btn.disabled = false;
+    btn.textContent = 'Spara figur';
+  }
 }
 
 function autoNum(gang) {
@@ -770,10 +779,15 @@ function autoNum(gang) {
 }
 
 async function loadMinis() {
-  const { data, error } = await db.from('minis').select('*').order('created_at', { ascending: true });
-  if (error) { showToast('Kunde inte ladda figurer', true); return; }
-  allMinis = data || [];
-  renderList();
+  try {
+    const res = await fetch(API_URL + '?action=load');
+    const result = await res.json();
+    if (!res.ok || result.error) { showToast('Kunde inte ladda figurer', true); return; }
+    allMinis = result.minis || [];
+    renderList();
+  } catch (err) {
+    showToast('Kunde inte ladda figurer', true);
+  }
 }
 
 // Init
