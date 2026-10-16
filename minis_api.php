@@ -1,14 +1,20 @@
 <?php
 // Miniatures Projects API
 
-// EDIT PASSWORD - Change this to your secret password
-$edit_password = '131313';
-
-// Database configuration for one.com (same as legendary)
-$db_host = 'globbin.se.mysql';
-$db_name = 'globbin_se';
-$db_user = 'globbin_se';
-$db_pass = '131313';
+// Secrets live in config.php, which is NOT in git. See config.example.php.
+$configFile = __DIR__ . '/config.php';
+if (!file_exists($configFile)) {
+    header('Content-Type: application/json');
+    http_response_code(500);
+    echo json_encode(['error' => 'config.php is missing on the server']);
+    exit;
+}
+$config = require $configFile;
+$edit_password = $config['edit_password'];
+$db_host = $config['db_host'];
+$db_name = $config['db_name'];
+$db_user = $config['db_user'];
+$db_pass = $config['db_pass'];
 
 // Upload directory for images
 $upload_dir = 'uploads/minis/';
@@ -29,7 +35,7 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 } catch (PDOException $e) {
     http_response_code(500);
-    echo json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Database connection failed']);
     exit;
 }
 
@@ -62,8 +68,9 @@ $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
 // Password check for write operations
 function checkPassword($required_password) {
-    $provided = $_POST['password'] ?? $_GET['password'] ?? '';
-    if ($provided !== $required_password) {
+    $provided = (string)($_POST['password'] ?? $_GET['password'] ?? '');
+    if ($required_password === '' || !hash_equals($required_password, $provided)) {
+        sleep(1); // slows down password guessing
         http_response_code(401);
         echo json_encode(['error' => 'Invalid password']);
         exit;

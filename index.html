@@ -471,23 +471,25 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ================================================
-// LÖSENORD — ändra detta till ditt eget lösenord
-const PASSWORD = '131313';
-// ================================================
+// The password is checked by the server (minis_api.php), never stored in this file.
+function getPassword() {
+  return sessionStorage.getItem('mlpw') || '';
+}
 
 function checkPassword() {
-  const stored = sessionStorage.getItem('mlpw');
-  if (stored === PASSWORD) return true;
+  if (getPassword()) return true;
   const input = prompt('Ange lösenord för att redigera:');
-  if (input === PASSWORD) {
-    sessionStorage.setItem('mlpw', PASSWORD);
-    return true;
-  }
-  if (input !== null) {
-    showToast('Fel lösenord', true);
-  }
-  return false;
+  if (!input) return false;
+  sessionStorage.setItem('mlpw', input);
+  return true;
+}
+
+// Called when the server rejects the password: forget it so the next attempt asks again.
+function wrongPassword(res) {
+  if (res.status !== 401) return false;
+  sessionStorage.removeItem('mlpw');
+  showToast('Fel lösenord', true);
+  return true;
 }
 
 const API_URL = 'minis_api.php';
@@ -615,11 +617,12 @@ async function deleteMini(id) {
 
   const formData = new FormData();
   formData.append('id', id);
-  formData.append('password', PASSWORD);
+  formData.append('password', getPassword());
 
   const res = await fetch(API_URL + '?action=delete', { method: 'POST', body: formData });
   const result = await res.json();
 
+  if (wrongPassword(res)) return;
   if (!res.ok || result.error) { showToast('Fel vid borttagning', true); return; }
   allMinis = allMinis.filter(x => x.id != id);
   showToast('Figur borttagen');
@@ -717,7 +720,7 @@ async function saveMini() {
   const status = document.getElementById('fStatus').value;
 
   const formData = new FormData();
-  formData.append('password', PASSWORD);
+  formData.append('password', getPassword());
   formData.append('gang', gang);
   formData.append('num', num);
   formData.append('name', name);
@@ -740,7 +743,7 @@ async function saveMini() {
     const result = await res.json();
 
     if (!res.ok || result.error) {
-      showToast('Fel: ' + (result.error || 'Okänt fel'), true);
+      if (!wrongPassword(res)) showToast('Fel: ' + (result.error || 'Okänt fel'), true);
       btn.disabled = false;
       btn.textContent = 'Spara figur';
       return;
